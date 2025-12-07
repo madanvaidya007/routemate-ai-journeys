@@ -14,7 +14,96 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      saved_routes: {
+        Row: {
+          created_at: string
+          destination: string
+          id: string
+          is_favorite: boolean | null
+          origin: string
+          route_data: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          destination: string
+          id?: string
+          is_favorite?: boolean | null
+          origin: string
+          route_data: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          destination?: string
+          id?: string
+          is_favorite?: boolean | null
+          origin?: string
+          route_data?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trip_history: {
+        Row: {
+          destination: string
+          id: string
+          notes: string | null
+          origin: string
+          rating: number | null
+          route_data: Json
+          traveled_at: string
+          user_id: string
+        }
+        Insert: {
+          destination: string
+          id?: string
+          notes?: string | null
+          origin: string
+          rating?: number | null
+          route_data: Json
+          traveled_at?: string
+          user_id: string
+        }
+        Update: {
+          destination?: string
+          id?: string
+          notes?: string | null
+          origin?: string
+          rating?: number | null
+          route_data?: Json
+          traveled_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

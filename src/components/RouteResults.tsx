@@ -1,6 +1,11 @@
-import { Clock, IndianRupee, ArrowRight, ExternalLink, Star, Bike, Car, Train, Plane, Bus, PersonStanding } from "lucide-react";
+import { Clock, IndianRupee, ArrowRight, ExternalLink, Star, Bike, Car, Train, Plane, Bus, PersonStanding, Heart } from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 const transportIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   auto: Bike,
@@ -30,6 +35,8 @@ interface RouteSegment {
 
 interface Route {
   id: number;
+  origin: string;
+  destination: string;
   recommended?: boolean;
   totalDuration: string;
   totalPrice: number;
@@ -40,6 +47,8 @@ interface Route {
 const sampleRoutes: Route[] = [
   {
     id: 1,
+    origin: "Mumbai",
+    destination: "Delhi",
     recommended: true,
     totalDuration: "5h 30m",
     totalPrice: 2850,
@@ -52,6 +61,8 @@ const sampleRoutes: Route[] = [
   },
   {
     id: 2,
+    origin: "Mumbai",
+    destination: "Delhi",
     totalDuration: "3h 45m",
     totalPrice: 6500,
     rating: 4.5,
@@ -63,6 +74,8 @@ const sampleRoutes: Route[] = [
   },
   {
     id: 3,
+    origin: "Mumbai",
+    destination: "Delhi",
     totalDuration: "8h 15m",
     totalPrice: 1200,
     rating: 4.2,
@@ -75,6 +88,56 @@ const sampleRoutes: Route[] = [
 ];
 
 const RouteResults = () => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [savingId, setSavingId] = useState<number | null>(null);
+
+  const handleSaveRoute = async (route: Route) => {
+    if (!user) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save routes",
+      });
+      navigate("/auth");
+      return;
+    }
+
+    setSavingId(route.id);
+    
+    try {
+      const routeData = JSON.parse(JSON.stringify({
+        totalDuration: route.totalDuration,
+        totalPrice: route.totalPrice,
+        segments: route.segments,
+      }));
+      
+      const { error } = await supabase.from("saved_routes").insert([{
+        user_id: user.id,
+        origin: route.origin,
+        destination: route.destination,
+        route_data: routeData,
+        is_favorite: false,
+      }]);
+
+      if (error) throw error;
+
+      toast({
+        title: "Route saved!",
+        description: "View it in your dashboard",
+      });
+    } catch (error) {
+      console.error("Error saving route:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save route. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   return (
     <section id="route-results" className="py-20 bg-muted/30">
       <div className="container mx-auto px-4">
@@ -164,8 +227,18 @@ const RouteResults = () => {
                   Book This Route
                   <ExternalLink className="w-4 h-4" />
                 </Button>
-                <Button variant="heroOutline" className="flex-1 md:flex-none">
-                  View Details
+                <Button 
+                  variant="heroOutline" 
+                  className="flex-1 md:flex-none"
+                  onClick={() => handleSaveRoute(route)}
+                  disabled={savingId === route.id}
+                >
+                  {savingId === route.id ? (
+                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <Heart className="w-4 h-4" />
+                  )}
+                  {user ? "Save Route" : "Sign in to Save"}
                 </Button>
               </div>
             </div>

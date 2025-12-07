@@ -1,0 +1,125 @@
+import { ArrowRight, MapPin, Navigation } from "lucide-react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import heroImage from "@/assets/hero-travel.jpg";
+import { useState } from "react";
+
+const HeroSection = () => {
+  const [origin, setOrigin] = useState("");
+  const [destination, setDestination] = useState("");
+
+  const handleSearch = () => {
+    if (origin && destination) {
+      // Scroll to results section
+      document.getElementById("route-results")?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  return (
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
+      {/* Background Image */}
+      <div className="absolute inset-0 z-0">
+        <img
+          src={heroImage}
+          alt="Multimodal transport across India"
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/70 to-background" />
+      </div>
+
+      {/* Glow Effect */}
+      <div className="absolute inset-0 z-0" style={{ background: "var(--gradient-glow)" }} />
+
+      {/* Content */}
+      <div className="container mx-auto px-4 relative z-10">
+        <div className="max-w-4xl mx-auto text-center animate-slide-up">
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent text-accent-foreground text-sm font-medium mb-6">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse-slow" />
+            AI-Powered Travel Planning for India
+          </div>
+
+          {/* Heading */}
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-foreground mb-6 leading-tight">
+            Your Complete
+            <span className="block text-primary">Journey Planner</span>
+          </h1>
+
+          {/* Subtitle */}
+          <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto">
+            Travel door-to-door with the perfect mix of auto, taxi, bus, train, and flight. 
+            Real-time updates, smart alternatives, and seamless booking.
+          </p>
+
+          {/* Search Form */}
+          <div className="bg-card/90 backdrop-blur-md rounded-2xl p-6 shadow-xl max-w-2xl mx-auto border border-border">
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+              {/* Origin */}
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-transport-bus" />
+                <Input
+                  placeholder="From where?"
+                  value={origin}
+                  onChange={(e) => setOrigin(e.target.value)}
+                  className="pl-10 h-12 bg-background border-border text-foreground placeholder:text-muted-foreground"
+                />
+              </div>
+
+              {/* Arrow */}
+              <div className="hidden md:flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                  <ArrowRight className="w-5 h-5 text-primary" />
+                </div>
+              </div>
+
+              {/* Destination */}
+              <div className="relative">
+                <Navigation className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-transport-flight" />
+                <Input
+                  placeholder="To where?"
+                  value={destination}
+                  onChange={(e) => setDestination(e.target.value)}
+                  className="pl-10 h-12 bg-background border-border text-foreground placeholder:text-muted-foreground"
+                />
+              </div>
+            </div>
+
+            {/* Search Button */}
+            <Button
+              variant="hero"
+              size="xl"
+              className="w-full mt-4"
+              onClick={handleSearch}
+            >
+              Find Best Routes
+              <ArrowRight className="w-5 h-5" />
+            </Button>
+          </div>
+
+          {/* Stats */}
+          <div className="flex flex-wrap justify-center gap-8 mt-12">
+            {[
+              { value: "500+", label: "Cities Covered" },
+              { value: "6", label: "Transport Modes" },
+              { value: "10K+", label: "Happy Travelers" },
+            ].map((stat) => (
+              <div key={stat.label} className="text-center">
+                <div className="text-3xl font-bold text-primary">{stat.value}</div>
+                <div className="text-sm text-muted-foreground">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Scroll Indicator */}
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce-subtle">
+        <div className="w-6 h-10 rounded-full border-2 border-muted-foreground/30 flex items-start justify-center p-2">
+          <div className="w-1.5 h-3 rounded-full bg-primary animate-pulse" />
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default HeroSection;

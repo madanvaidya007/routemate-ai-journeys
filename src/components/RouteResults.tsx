@@ -1,4 +1,4 @@
-import { Clock, IndianRupee, ArrowRight, ExternalLink, Star, Bike, Car, Train, Plane, Bus, PersonStanding, Heart } from "lucide-react";
+import { Clock, IndianRupee, ArrowRight, ExternalLink, Star, Bike, Car, Train, Plane, Bus, PersonStanding, Heart, Sparkles } from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import RouteSearchForm from "./RouteSearchForm";
+import { useRouteSearch, Route } from "@/hooks/useRouteSearch";
 
 const transportIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   auto: Bike,
@@ -25,73 +27,12 @@ const transportColors: Record<string, string> = {
   walk: "bg-transport-walk text-transport-walk-foreground",
 };
 
-interface RouteSegment {
-  mode: string;
-  from: string;
-  to: string;
-  duration: string;
-  price: number;
-}
-
-interface Route {
-  id: number;
-  origin: string;
-  destination: string;
-  recommended?: boolean;
-  totalDuration: string;
-  totalPrice: number;
-  segments: RouteSegment[];
-  rating: number;
-}
-
-const sampleRoutes: Route[] = [
-  {
-    id: 1,
-    origin: "Mumbai",
-    destination: "Delhi",
-    recommended: true,
-    totalDuration: "5h 30m",
-    totalPrice: 2850,
-    rating: 4.8,
-    segments: [
-      { mode: "auto", from: "Home", to: "Mumbai Central", duration: "25m", price: 150 },
-      { mode: "train", from: "Mumbai Central", to: "Delhi Junction", duration: "4h 30m", price: 2200 },
-      { mode: "taxi", from: "Delhi Junction", to: "Destination", duration: "35m", price: 500 },
-    ],
-  },
-  {
-    id: 2,
-    origin: "Mumbai",
-    destination: "Delhi",
-    totalDuration: "3h 45m",
-    totalPrice: 6500,
-    rating: 4.5,
-    segments: [
-      { mode: "taxi", from: "Home", to: "Mumbai Airport", duration: "45m", price: 800 },
-      { mode: "flight", from: "Mumbai", to: "Delhi", duration: "2h", price: 5000 },
-      { mode: "auto", from: "Delhi Airport", to: "Destination", duration: "1h", price: 700 },
-    ],
-  },
-  {
-    id: 3,
-    origin: "Mumbai",
-    destination: "Delhi",
-    totalDuration: "8h 15m",
-    totalPrice: 1200,
-    rating: 4.2,
-    segments: [
-      { mode: "walk", from: "Home", to: "Bus Stand", duration: "10m", price: 0 },
-      { mode: "bus", from: "Mumbai", to: "Delhi", duration: "7h 30m", price: 1000 },
-      { mode: "auto", from: "Delhi Bus Stand", to: "Destination", duration: "35m", price: 200 },
-    ],
-  },
-];
-
 const RouteResults = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [savingId, setSavingId] = useState<number | null>(null);
+  const { routes, isLoading, searchRoutes } = useRouteSearch();
 
   const handleSaveRoute = async (route: Route) => {
     if (!user) {
@@ -143,17 +84,41 @@ const RouteResults = () => {
       <div className="container mx-auto px-4">
         {/* Section Header */}
         <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full mb-4">
+            <Sparkles className="w-4 h-4" />
+            <span className="text-sm font-medium">AI-Powered Route Planning</span>
+          </div>
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Sample Route: Mumbai → Delhi
+            Find Your Perfect Route
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Here's how RouteMate finds the best multimodal routes for your journey
+            Enter your origin and destination to get AI-optimized multimodal travel options
           </p>
         </div>
 
+        {/* Search Form */}
+        <div className="mb-12">
+          <RouteSearchForm onSearch={searchRoutes} isLoading={isLoading} />
+        </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="text-center py-12">
+            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+            <p className="text-muted-foreground">AI is analyzing the best routes for you...</p>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!isLoading && routes.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground">
+            <p>Enter your travel details above to discover AI-optimized routes</p>
+          </div>
+        )}
+
         {/* Routes */}
         <div className="max-w-4xl mx-auto space-y-6">
-          {sampleRoutes.map((route) => (
+          {routes.map((route) => (
             <div
               key={route.id}
               className={`bg-card rounded-2xl p-6 border shadow-md transition-all duration-300 hover:shadow-lg ${

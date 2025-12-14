@@ -1,17 +1,24 @@
-import { ArrowRight, MapPin, Navigation } from "lucide-react";
+import { ArrowRight, MapPin, Navigation, Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import heroImage from "@/assets/hero-travel.jpg";
 import { useState } from "react";
+import { useRouteSearchContext } from "@/contexts/RouteSearchContext";
 
 const HeroSection = () => {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
+  const { searchRoutes, isLoading } = useRouteSearchContext();
 
   const handleSearch = () => {
     if (origin && destination) {
-      // Scroll to results section
-      document.getElementById("route-results")?.scrollIntoView({ behavior: "smooth" });
+      searchRoutes(origin, destination);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearch();
     }
   };
 
@@ -61,6 +68,8 @@ const HeroSection = () => {
                   placeholder="From where?"
                   value={origin}
                   onChange={(e) => setOrigin(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  disabled={isLoading}
                   className="pl-10 h-12 bg-background border-border text-foreground placeholder:text-muted-foreground"
                 />
               </div>
@@ -79,6 +88,8 @@ const HeroSection = () => {
                   placeholder="To where?"
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  disabled={isLoading}
                   className="pl-10 h-12 bg-background border-border text-foreground placeholder:text-muted-foreground"
                 />
               </div>
@@ -90,9 +101,19 @@ const HeroSection = () => {
               size="xl"
               className="w-full mt-4"
               onClick={handleSearch}
+              disabled={isLoading || !origin.trim() || !destination.trim()}
             >
-              Find Best Routes
-              <ArrowRight className="w-5 h-5" />
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Finding Routes...
+                </>
+              ) : (
+                <>
+                  Find Best Routes
+                  <ArrowRight className="w-5 h-5" />
+                </>
+              )}
             </Button>
           </div>
 

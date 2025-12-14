@@ -6,8 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import RouteSearchForm from "./RouteSearchForm";
-import { useRouteSearch, Route } from "@/hooks/useRouteSearch";
+import { useRouteSearchContext, Route } from "@/contexts/RouteSearchContext";
+import { getBookingLink, getRouteBookingLinks } from "@/lib/bookingLinks";
 
 const transportIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   auto: Bike,
@@ -27,12 +27,19 @@ const transportColors: Record<string, string> = {
   walk: "bg-transport-walk text-transport-walk-foreground",
 };
 
+const platformColors: Record<string, string> = {
+  IRCTC: "bg-transport-train hover:bg-transport-train/90",
+  MakeMyTrip: "bg-transport-flight hover:bg-transport-flight/90",
+  RedBus: "bg-transport-bus hover:bg-transport-bus/90",
+  Ola: "bg-transport-taxi hover:bg-transport-taxi/90",
+};
+
 const RouteResults = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [savingId, setSavingId] = useState<number | null>(null);
-  const { routes, isLoading, searchRoutes } = useRouteSearch();
+  const { routes, isLoading, searchQuery } = useRouteSearchContext();
 
   const handleSaveRoute = async (route: Route) => {
     if (!user) {
@@ -79,6 +86,17 @@ const RouteResults = () => {
     }
   };
 
+  const handleBookSegment = (mode: string, from: string, to: string) => {
+    const { url, platform } = getBookingLink(mode, from, to);
+    if (url !== '#') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      toast({
+        title: `Opening ${platform}`,
+        description: `Redirecting to book your ${mode}...`,
+      });
+    }
+  };
+
   return (
     <section id="route-results" className="py-20 bg-muted/30">
       <div className="container mx-auto px-4">
@@ -89,16 +107,13 @@ const RouteResults = () => {
             <span className="text-sm font-medium">AI-Powered Route Planning</span>
           </div>
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Find Your Perfect Route
+            {searchQuery ? `${searchQuery.origin} → ${searchQuery.destination}` : "Find Your Perfect Route"}
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Enter your origin and destination to get AI-optimized multimodal travel options
+            {searchQuery 
+              ? `AI-optimized multimodal travel options for your journey`
+              : "Use the search above to get AI-optimized travel options"}
           </p>
-        </div>
-
-        {/* Search Form */}
-        <div className="mb-12">
-          <RouteSearchForm onSearch={searchRoutes} isLoading={isLoading} />
         </div>
 
         {/* Loading State */}
@@ -112,102 +127,133 @@ const RouteResults = () => {
         {/* Empty State */}
         {!isLoading && routes.length === 0 && (
           <div className="text-center py-12 text-muted-foreground">
-            <p>Enter your travel details above to discover AI-optimized routes</p>
+            <p>Enter your travel details in the hero section above to discover AI-optimized routes</p>
           </div>
         )}
 
         {/* Routes */}
         <div className="max-w-4xl mx-auto space-y-6">
-          {routes.map((route) => (
-            <div
-              key={route.id}
-              className={`bg-card rounded-2xl p-6 border shadow-md transition-all duration-300 hover:shadow-lg ${
-                route.recommended ? "border-primary ring-2 ring-primary/20" : "border-border"
-              }`}
-            >
-              {/* Header */}
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-                <div className="flex items-center gap-3">
-                  {route.recommended && (
-                    <Badge className="bg-primary text-primary-foreground">
-                      <Star className="w-3 h-3 mr-1" />
-                      Recommended
-                    </Badge>
-                  )}
-                  <div className="flex items-center gap-1 text-muted-foreground">
-                    <Star className="w-4 h-4 fill-transport-taxi text-transport-taxi" />
-                    <span className="text-sm font-medium">{route.rating}</span>
+          {routes.map((route) => {
+            const bookingLinks = getRouteBookingLinks(route.segments);
+            
+            return (
+              <div
+                key={route.id}
+                className={`bg-card rounded-2xl p-6 border shadow-md transition-all duration-300 hover:shadow-lg ${
+                  route.recommended ? "border-primary ring-2 ring-primary/20" : "border-border"
+                }`}
+              >
+                {/* Header */}
+                <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                  <div className="flex items-center gap-3">
+                    {route.recommended && (
+                      <Badge className="bg-primary text-primary-foreground">
+                        <Star className="w-3 h-3 mr-1" />
+                        Recommended
+                      </Badge>
+                    )}
+                    <div className="flex items-center gap-1 text-muted-foreground">
+                      <Star className="w-4 h-4 fill-transport-taxi text-transport-taxi" />
+                      <span className="text-sm font-medium">{route.rating}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-2 text-foreground">
+                      <Clock className="w-5 h-5 text-muted-foreground" />
+                      <span className="font-semibold">{route.totalDuration}</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-foreground">
+                      <IndianRupee className="w-5 h-5 text-muted-foreground" />
+                      <span className="font-bold text-lg">{route.totalPrice.toLocaleString()}</span>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-6">
-                  <div className="flex items-center gap-2 text-foreground">
-                    <Clock className="w-5 h-5 text-muted-foreground" />
-                    <span className="font-semibold">{route.totalDuration}</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-foreground">
-                    <IndianRupee className="w-5 h-5 text-muted-foreground" />
-                    <span className="font-bold text-lg">{route.totalPrice.toLocaleString()}</span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Journey Timeline */}
-              <div className="relative">
-                <div className="flex items-center gap-2 overflow-x-auto pb-4">
-                  {route.segments.map((segment, index) => {
-                    const Icon = transportIcons[segment.mode];
-                    return (
-                      <div key={index} className="flex items-center gap-2">
-                        {/* Segment Card */}
-                        <div className="flex-shrink-0 bg-background rounded-xl p-4 border border-border min-w-[140px]">
-                          <div className="flex items-center gap-2 mb-2">
-                            <div className={`w-8 h-8 rounded-lg ${transportColors[segment.mode]} flex items-center justify-center`}>
-                              <Icon className="w-4 h-4" />
+                {/* Journey Timeline */}
+                <div className="relative">
+                  <div className="flex items-center gap-2 overflow-x-auto pb-4">
+                    {route.segments.map((segment, index) => {
+                      const Icon = transportIcons[segment.mode] || PersonStanding;
+                      const isBookable = ['train', 'flight', 'bus', 'taxi'].includes(segment.mode.toLowerCase());
+                      
+                      return (
+                        <div key={index} className="flex items-center gap-2">
+                          {/* Segment Card */}
+                          <div 
+                            className={`flex-shrink-0 bg-background rounded-xl p-4 border border-border min-w-[140px] ${
+                              isBookable ? 'cursor-pointer hover:border-primary transition-colors' : ''
+                            }`}
+                            onClick={() => isBookable && handleBookSegment(segment.mode, segment.from, segment.to)}
+                          >
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className={`w-8 h-8 rounded-lg ${transportColors[segment.mode] || 'bg-muted'} flex items-center justify-center`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <span className="text-sm font-medium text-foreground capitalize">{segment.mode}</span>
                             </div>
-                            <span className="text-sm font-medium text-foreground capitalize">{segment.mode}</span>
+                            <div className="text-xs text-muted-foreground space-y-1">
+                              <div className="truncate">{segment.from}</div>
+                              <div className="text-primary font-medium">↓ {segment.duration}</div>
+                              <div className="truncate">{segment.to}</div>
+                            </div>
+                            <div className="mt-2 flex items-center justify-between">
+                              <span className="text-sm font-semibold text-foreground">₹{segment.price}</span>
+                              {isBookable && (
+                                <ExternalLink className="w-3 h-3 text-muted-foreground" />
+                              )}
+                            </div>
                           </div>
-                          <div className="text-xs text-muted-foreground space-y-1">
-                            <div className="truncate">{segment.from}</div>
-                            <div className="text-primary font-medium">↓ {segment.duration}</div>
-                            <div className="truncate">{segment.to}</div>
-                          </div>
-                          <div className="mt-2 text-sm font-semibold text-foreground">
-                            ₹{segment.price}
-                          </div>
-                        </div>
 
-                        {/* Connector */}
-                        {index < route.segments.length - 1 && (
-                          <ArrowRight className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                        )}
-                      </div>
-                    );
-                  })}
+                          {/* Connector */}
+                          {index < route.segments.length - 1 && (
+                            <ArrowRight className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Booking Links */}
+                {bookingLinks.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-border">
+                    <p className="text-sm text-muted-foreground mb-3">Book individual segments:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {bookingLinks.map((link, index) => (
+                        <Button
+                          key={index}
+                          size="sm"
+                          className={`${platformColors[link.platform] || 'bg-primary'} text-primary-foreground`}
+                          onClick={() => window.open(link.url, '_blank', 'noopener,noreferrer')}
+                        >
+                          <span className="capitalize">{link.mode}</span>
+                          <span className="text-xs opacity-80 ml-1">via {link.platform}</span>
+                          <ExternalLink className="w-3 h-3 ml-1" />
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-border">
+                  <Button 
+                    variant="heroOutline" 
+                    className="flex-1 md:flex-none"
+                    onClick={() => handleSaveRoute(route)}
+                    disabled={savingId === route.id}
+                  >
+                    {savingId === route.id ? (
+                      <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <Heart className="w-4 h-4" />
+                    )}
+                    {user ? "Save Route" : "Sign in to Save"}
+                  </Button>
                 </div>
               </div>
-
-              {/* Actions */}
-              <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-border">
-                <Button variant="hero" className="flex-1 md:flex-none">
-                  Book This Route
-                  <ExternalLink className="w-4 h-4" />
-                </Button>
-                <Button 
-                  variant="heroOutline" 
-                  className="flex-1 md:flex-none"
-                  onClick={() => handleSaveRoute(route)}
-                  disabled={savingId === route.id}
-                >
-                  {savingId === route.id ? (
-                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <Heart className="w-4 h-4" />
-                  )}
-                  {user ? "Save Route" : "Sign in to Save"}
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

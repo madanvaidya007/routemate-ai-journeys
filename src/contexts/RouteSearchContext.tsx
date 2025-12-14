@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createContext, useContext, useState, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -21,18 +21,22 @@ export interface Route {
   rating: number;
 }
 
-interface UseRouteSearchResult {
+interface RouteSearchContextType {
   routes: Route[];
   isLoading: boolean;
   error: string | null;
+  searchQuery: { origin: string; destination: string } | null;
   searchRoutes: (origin: string, destination: string, preferences?: string) => Promise<void>;
   clearRoutes: () => void;
 }
 
-export const useRouteSearch = (): UseRouteSearchResult => {
+const RouteSearchContext = createContext<RouteSearchContextType | undefined>(undefined);
+
+export const RouteSearchProvider = ({ children }: { children: ReactNode }) => {
   const [routes, setRoutes] = useState<Route[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<{ origin: string; destination: string } | null>(null);
   const { toast } = useToast();
 
   const searchRoutes = async (origin: string, destination: string, preferences?: string) => {
@@ -47,6 +51,7 @@ export const useRouteSearch = (): UseRouteSearchResult => {
 
     setIsLoading(true);
     setError(null);
+    setSearchQuery({ origin, destination });
 
     try {
       const { data, error: fnError } = await supabase.functions.invoke("plan-route", {
@@ -67,6 +72,11 @@ export const useRouteSearch = (): UseRouteSearchResult => {
           title: "Routes found!",
           description: `Found ${data.routes.length} route options for your journey`,
         });
+        
+        // Scroll to results
+        setTimeout(() => {
+          document.getElementById("route-results")?.scrollIntoView({ behavior: "smooth" });
+        }, 100);
       } else {
         throw new Error("Invalid response format");
       }
@@ -86,7 +96,20 @@ export const useRouteSearch = (): UseRouteSearchResult => {
   const clearRoutes = () => {
     setRoutes([]);
     setError(null);
+    setSearchQuery(null);
   };
 
-  return { routes, isLoading, error, searchRoutes, clearRoutes };
+  return (
+    <RouteSearchContext.Provider value={{ routes, isLoading, error, searchQuery, searchRoutes, clearRoutes }}>
+      {children}
+    </RouteSearchContext.Provider>
+  );
+};
+
+export const useRouteSearchContext = () => {
+  const context = useContext(RouteSearchContext);
+  if (!context) {
+    throw new Error("useRouteSearchContext must be used within a RouteSearchProvider");
+  }
+  return context;
 };

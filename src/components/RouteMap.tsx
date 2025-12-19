@@ -96,13 +96,21 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
   // Geocode route segments when routes change
   useEffect(() => {
     const geocodeRouteSegments = async () => {
+      console.log('Geocoding routes:', routes.length);
+      
       if (!routes.length) {
+        console.log('No routes, using defaults');
         setSegments(defaultSegments);
         return;
       }
 
       const route = routes[0]; // Use recommended/first route
-      if (!route.segments?.length) return;
+      console.log('Using route:', route.origin, '->', route.destination);
+      
+      if (!route.segments?.length) {
+        console.log('No segments in route');
+        return;
+      }
 
       setGeocoding(true);
 
@@ -114,6 +122,8 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
           locations.add(seg.to);
         });
 
+        console.log('Geocoding locations:', Array.from(locations));
+
         // Geocode all locations
         const { data, error } = await supabase.functions.invoke('geocode', {
           body: { locations: Array.from(locations) },
@@ -124,16 +134,28 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
           return;
         }
 
+        console.log('Geocoding response:', data);
+
         const coordsMap: Record<string, [number, number]> = {};
         data.results?.forEach((result: { location: string; coordinates: [number, number] | null }) => {
           if (result.coordinates) {
             coordsMap[result.location] = result.coordinates;
+            console.log(`Mapped: ${result.location} -> [${result.coordinates}]`);
+          } else {
+            console.warn(`No coords for: ${result.location}`);
           }
         });
 
         // Build segments with coordinates
         const newSegments: RouteSegment[] = route.segments
-          .filter(seg => coordsMap[seg.from] && coordsMap[seg.to])
+          .filter(seg => {
+            const hasFrom = !!coordsMap[seg.from];
+            const hasTo = !!coordsMap[seg.to];
+            if (!hasFrom || !hasTo) {
+              console.warn(`Missing coords: from=${seg.from}(${hasFrom}), to=${seg.to}(${hasTo})`);
+            }
+            return hasFrom && hasTo;
+          })
           .map(seg => ({
             mode: seg.mode,
             from: seg.from,
@@ -142,8 +164,12 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
             toCoords: coordsMap[seg.to],
           }));
 
+        console.log('New segments:', newSegments.length);
+        
         if (newSegments.length > 0) {
           setSegments(newSegments);
+        } else {
+          console.warn('No valid segments, keeping current');
         }
       } catch (err) {
         console.error('Error geocoding:', err);
@@ -157,27 +183,28 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
 
   // Clear and redraw map layers
   const updateMapLayers = useCallback(() => {
-    if (!map.current || !map.current.isStyleLoaded()) return;
+    if (!map.current) {
+      console.log('Map not ready yet');
+      return;
+    }
+    
+    if (!map.current.isStyleLoaded()) {
+      console.log('Style not loaded yet, waiting...');
+      // Wait for style to load
+      map.current.once('style.load', () => {
+        updateMapLayers();
+      });
+      return;
+    }
+
+    console.log('Updating map layers with segments:', segments.length);
 
     // Remove existing markers
     markersRef.current.forEach(marker => marker.remove());
     markersRef.current = [];
 
     // Remove existing layers and sources
-    segments.forEach((_, index) => {
-      const layerId = `route-layer-${index}`;
-      const sourceId = `route-${index}`;
-      
-      if (map.current!.getLayer(layerId)) {
-        map.current!.removeLayer(layerId);
-      }
-      if (map.current!.getSource(sourceId)) {
-        map.current!.removeSource(sourceId);
-      }
-    });
-
-    // Also clean up any extra layers from previous longer routes
-    for (let i = segments.length; i < 20; i++) {
+    for (let i = 0; i < 20; i++) {
       const layerId = `route-layer-${i}`;
       const sourceId = `route-${i}`;
       
@@ -260,10 +287,12 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
         new mapboxgl.LngLatBounds(allCoords[0], allCoords[0])
       );
 
+      console.log('Fitting bounds to:', bounds.toString());
+
       map.current!.fitBounds(bounds, {
-        padding: 50,
-        maxZoom: 12,
-        duration: 1000,
+        padding: 60,
+        maxZoom: 10,
+        duration: 1500,
       });
     }
   }, [segments]);

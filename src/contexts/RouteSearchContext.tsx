@@ -26,6 +26,11 @@ interface RouteSearchContextType {
   isLoading: boolean;
   error: string | null;
   searchQuery: { origin: string; destination: string } | null;
+  travelDate: Date | undefined;
+  setTravelDate: (date: Date | undefined) => void;
+  comparedRoutes: number[];
+  toggleCompareRoute: (routeId: number) => void;
+  clearComparison: () => void;
   searchRoutes: (origin: string, destination: string, preferences?: string) => Promise<void>;
   clearRoutes: () => void;
 }
@@ -37,7 +42,29 @@ export const RouteSearchProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<{ origin: string; destination: string } | null>(null);
+  const [travelDate, setTravelDate] = useState<Date | undefined>(undefined);
+  const [comparedRoutes, setComparedRoutes] = useState<number[]>([]);
   const { toast } = useToast();
+
+  const toggleCompareRoute = (routeId: number) => {
+    setComparedRoutes(prev => {
+      if (prev.includes(routeId)) {
+        return prev.filter(id => id !== routeId);
+      }
+      if (prev.length >= 3) {
+        toast({
+          title: "Comparison limit",
+          description: "You can compare up to 3 routes at a time",
+        });
+        return prev;
+      }
+      return [...prev, routeId];
+    });
+  };
+
+  const clearComparison = () => {
+    setComparedRoutes([]);
+  };
 
   const searchRoutes = async (origin: string, destination: string, preferences?: string) => {
     if (!origin.trim() || !destination.trim()) {
@@ -52,10 +79,16 @@ export const RouteSearchProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     setError(null);
     setSearchQuery({ origin, destination });
+    setComparedRoutes([]);
 
     try {
       const { data, error: fnError } = await supabase.functions.invoke("plan-route", {
-        body: { origin, destination, preferences },
+        body: { 
+          origin, 
+          destination, 
+          preferences,
+          travelDate: travelDate?.toISOString().split('T')[0]
+        },
       });
 
       if (fnError) {
@@ -73,7 +106,6 @@ export const RouteSearchProvider = ({ children }: { children: ReactNode }) => {
           description: `Found ${data.routes.length} route options for your journey`,
         });
         
-        // Scroll to results
         setTimeout(() => {
           document.getElementById("route-results")?.scrollIntoView({ behavior: "smooth" });
         }, 100);
@@ -97,10 +129,23 @@ export const RouteSearchProvider = ({ children }: { children: ReactNode }) => {
     setRoutes([]);
     setError(null);
     setSearchQuery(null);
+    setComparedRoutes([]);
   };
 
   return (
-    <RouteSearchContext.Provider value={{ routes, isLoading, error, searchQuery, searchRoutes, clearRoutes }}>
+    <RouteSearchContext.Provider value={{ 
+      routes, 
+      isLoading, 
+      error, 
+      searchQuery, 
+      travelDate,
+      setTravelDate,
+      comparedRoutes,
+      toggleCompareRoute,
+      clearComparison,
+      searchRoutes, 
+      clearRoutes 
+    }}>
       {children}
     </RouteSearchContext.Provider>
   );

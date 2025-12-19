@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      price_alerts: {
+        Row: {
+          created_at: string
+          current_price: number
+          id: string
+          is_triggered: boolean | null
+          saved_route_id: string
+          target_price: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_price: number
+          id?: string
+          is_triggered?: boolean | null
+          saved_route_id: string
+          target_price: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_price?: number
+          id?: string
+          is_triggered?: boolean | null
+          saved_route_id?: string
+          target_price?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_alerts_saved_route_id_fkey"
+            columns: ["saved_route_id"]
+            isOneToOne: false
+            referencedRelation: "saved_routes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -68,6 +109,39 @@ export type Database = {
           origin?: string
           route_data?: Json
           user_id?: string
+        }
+        Relationships: []
+      }
+      shared_routes: {
+        Row: {
+          created_at: string
+          destination: string
+          expires_at: string | null
+          id: string
+          origin: string
+          route_data: Json
+          share_code: string
+          travel_date: string | null
+        }
+        Insert: {
+          created_at?: string
+          destination: string
+          expires_at?: string | null
+          id?: string
+          origin: string
+          route_data: Json
+          share_code: string
+          travel_date?: string | null
+        }
+        Update: {
+          created_at?: string
+          destination?: string
+          expires_at?: string | null
+          id?: string
+          origin?: string
+          route_data?: Json
+          share_code?: string
+          travel_date?: string | null
         }
         Relationships: []
       }

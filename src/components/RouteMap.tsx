@@ -3,6 +3,7 @@ import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useRouteSearchContext } from '@/contexts/RouteSearchContext';
+import { Radio } from 'lucide-react';
 
 interface RouteSegment {
   mode: string;
@@ -59,6 +60,7 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
   const [error, setError] = useState<string | null>(null);
   const [segments, setSegments] = useState<RouteSegment[]>(defaultSegments);
   const [geocoding, setGeocoding] = useState(false);
+  const [isRealtime, setIsRealtime] = useState(false);
   
   const { routes, searchQuery } = useRouteSearchContext();
 
@@ -312,6 +314,30 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
     }
   }, [segments, updateMapLayers]);
 
+  // Subscribe to realtime updates for saved routes
+  useEffect(() => {
+    const channel = supabase
+      .channel('saved-routes-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'saved_routes'
+        },
+        (payload) => {
+          console.log('Realtime update:', payload);
+          setIsRealtime(true);
+          setTimeout(() => setIsRealtime(false), 2000);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   if (loading) {
     return (
       <div className={`flex items-center justify-center bg-muted rounded-xl ${className}`}>
@@ -337,6 +363,14 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
   return (
     <div className={`relative rounded-xl overflow-hidden shadow-lg ${className}`}>
       <div ref={mapContainer} className="w-full h-full" />
+      
+      {/* Realtime indicator */}
+      {isRealtime && (
+        <div className="absolute top-4 right-16 bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs flex items-center gap-1 animate-pulse">
+          <Radio className="w-3 h-3" />
+          Live Update
+        </div>
+      )}
       
       {/* Route info overlay */}
       {searchQuery && (

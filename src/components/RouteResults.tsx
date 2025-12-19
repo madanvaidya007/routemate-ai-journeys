@@ -1,4 +1,4 @@
-import { Clock, IndianRupee, ArrowRight, ExternalLink, Star, Bike, Car, Train, Plane, Bus, PersonStanding, Heart, Sparkles, GitCompare } from "lucide-react";
+import { Clock, IndianRupee, ArrowRight, ExternalLink, Star, Bike, Car, Train, Plane, Bus, PersonStanding, Heart, Sparkles, GitCompare, Share2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { useRouteSearchContext, Route } from "@/contexts/RouteSearchContext";
 import { getBookingLink, getRouteBookingLinks } from "@/lib/bookingLinks";
 import RouteComparison from "./RouteComparison";
+import RouteShareDialog from "./RouteShareDialog";
 import { format } from "date-fns";
 
 const transportIcons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -280,6 +281,7 @@ const RouteResults = () => {
                       <GitCompare className="w-4 h-4" />
                       {isCompared ? "Remove from Compare" : "Compare"}
                     </Button>
+                    <RouteShareDialog route={route} travelDate={travelDate} />
                   </div>
                 </div>
               );

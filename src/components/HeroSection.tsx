@@ -1,14 +1,18 @@
-import { ArrowRight, MapPin, Navigation, Loader2 } from "lucide-react";
+import { ArrowRight, MapPin, Navigation, Loader2, CalendarIcon } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Calendar } from "./ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import heroImage from "@/assets/hero-travel.jpg";
 import { useState } from "react";
 import { useRouteSearchContext } from "@/contexts/RouteSearchContext";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 const HeroSection = () => {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
-  const { searchRoutes, isLoading } = useRouteSearchContext();
+  const { searchRoutes, isLoading, travelDate, setTravelDate } = useRouteSearchContext();
 
   const handleSearch = () => {
     if (origin && destination) {
@@ -60,7 +64,7 @@ const HeroSection = () => {
 
           {/* Search Form */}
           <div className="bg-card/90 backdrop-blur-md rounded-2xl p-6 shadow-xl max-w-2xl mx-auto border border-border">
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center mb-4">
               {/* Origin */}
               <div className="relative">
                 <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-transport-bus" />
@@ -95,11 +99,40 @@ const HeroSection = () => {
               </div>
             </div>
 
+            {/* Travel Date Picker */}
+            <div className="mb-4">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    disabled={isLoading}
+                    className={cn(
+                      "w-full h-12 justify-start text-left font-normal bg-background border-border",
+                      !travelDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-5 w-5 text-primary" />
+                    {travelDate ? format(travelDate, "EEEE, MMMM d, yyyy") : "Select travel date (optional)"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="center">
+                  <Calendar
+                    mode="single"
+                    selected={travelDate}
+                    onSelect={setTravelDate}
+                    disabled={(date) => date < new Date()}
+                    initialFocus
+                    className="p-3 pointer-events-auto"
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
             {/* Search Button */}
             <Button
               variant="hero"
               size="xl"
-              className="w-full mt-4"
+              className="w-full"
               onClick={handleSearch}
               disabled={isLoading || !origin.trim() || !destination.trim()}
             >

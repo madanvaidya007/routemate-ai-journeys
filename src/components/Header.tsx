@@ -1,4 +1,4 @@
-import { MapPin, Menu, User, LogOut, Settings, BookOpen, HelpCircle } from "lucide-react";
+import { MapPin, Menu, User, LogOut, Settings, BookOpen, HelpCircle, Route } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -39,6 +39,11 @@ const Header = () => {
             <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
               Home
             </Link>
+            {user && (
+              <Link to="/app" className="text-primary hover:text-primary/80 transition-colors text-sm font-medium">
+                Plan Trip
+              </Link>
+            )}
             <Link to="/explore" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
               Explore
             </Link>
@@ -68,6 +73,12 @@ const Header = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link to="/app" className="cursor-pointer">
+                      <Route className="w-4 h-4 mr-2" />
+                      Plan Trip
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link to="/dashboard" className="cursor-pointer">
                       <User className="w-4 h-4 mr-2" />
@@ -162,6 +173,13 @@ const Header = () => {
               </div>
               {user ? (
                 <>
+                  <Link 
+                    to="/app" 
+                    className="text-primary hover:text-primary/80 transition-colors py-1 font-medium"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Plan Trip
+                  </Link>
                   <Link 
                     to="/dashboard" 
                     className="text-muted-foreground hover:text-foreground transition-colors py-1"

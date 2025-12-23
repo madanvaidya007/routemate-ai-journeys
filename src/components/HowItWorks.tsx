@@ -48,21 +48,21 @@ const HowItWorks = () => {
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             {steps.map((item, index) => (
-              <div key={item.step} className="relative">
+              <div key={item.step} className="relative group">
                 {/* Card */}
-                <div className="bg-card rounded-2xl p-6 border border-border text-center hover:shadow-lg transition-all duration-300 relative z-10">
+                <div className="bg-card/80 backdrop-blur-sm rounded-2xl p-6 border border-border/50 text-center hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 hover:-translate-y-2 relative z-10">
                   {/* Step Number */}
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center">
+                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-sm font-bold flex items-center justify-center shadow-lg shadow-primary/30">
                     {index + 1}
                   </div>
 
                   {/* Icon */}
-                  <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mt-4 mb-4">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mx-auto mt-4 mb-4 group-hover:scale-110 transition-transform duration-500">
                     <item.icon className="w-8 h-8 text-primary" />
                   </div>
 
                   {/* Content */}
-                  <h3 className="text-lg font-semibold text-foreground mb-2">
+                  <h3 className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors duration-300">
                     {item.title}
                   </h3>
                   <p className="text-sm text-muted-foreground">

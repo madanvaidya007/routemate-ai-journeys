@@ -25,13 +25,15 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    const systemPrompt = `You are an expert Indian travel route planner. Generate realistic multimodal travel routes between cities in India.
+    const systemPrompt = `You are an expert Indian travel route planner.
 
-For each route, provide:
-- Multiple transport segments (auto, taxi, train, flight, bus, walk)
-- Realistic prices in INR based on current Indian market rates
-- Accurate duration estimates
-- Logical connections between segments
+Hard rules:
+- ONLY use locations in India (cities, railway stations, airports, bus terminals).
+- NEVER include other countries or regions (e.g., Bangladesh, Pakistan, Nepal, etc.).
+- NEVER use generic placeholders like "Home", "Destination", "Start", "End".
+- Segments must form a continuous chain: segment[i].to MUST equal segment[i+1].from.
+- The FIRST segment.from MUST be the provided origin, and the LAST segment.to MUST be the provided destination.
+- Use only these modes: auto, taxi, train, flight, bus, walk.
 
 Pricing guidelines for India:
 - Auto rickshaw: ₹15-25 per km
@@ -42,7 +44,7 @@ Pricing guidelines for India:
 - Bus (AC): ₹1-2 per km
 - Bus (Non-AC): ₹0.5-1 per km
 
-Respond ONLY with valid JSON in this exact format:
+Respond ONLY with valid JSON (no markdown, no code fences) in this exact format:
 {
   "routes": [
     {
@@ -66,10 +68,10 @@ Respond ONLY with valid JSON in this exact format:
   ]
 }
 
-Generate 3 route options:
-1. Best value (balance of time and cost) - mark as recommended
-2. Fastest option (usually includes flight)
-3. Most economical (cheapest, may take longer)`;
+Generate exactly 3 route options:
+1) Best value (balance of time and cost) - mark as recommended
+2) Fastest option (usually includes flight)
+3) Most economical (cheapest, may take longer)`;
 
     const userPrompt = `Plan travel routes from ${origin} to ${destination} in India.${
       preferences ? ` User preferences: ${preferences}` : ''
@@ -121,18 +123,93 @@ Generate 3 route options:
 
     console.log("AI response received:", content.substring(0, 200));
 
-    // Parse JSON from response (handle markdown code blocks)
-    let routesData;
+    const allowedModes = new Set(["auto", "taxi", "train", "flight", "bus", "walk"]);
+    const normalizeMode = (m: unknown) => {
+      const v = String(m ?? "").toLowerCase().trim();
+      return allowedModes.has(v) ? v : "auto";
+    };
+
+    const sanitizeRoutes = (raw: any) => {
+      const inputOrigin = String(origin).trim();
+      const inputDestination = String(destination).trim();
+
+      const rawRoutes = Array.isArray(raw?.routes) ? raw.routes : [];
+      if (!rawRoutes.length) throw new Error("Invalid response format");
+
+      return {
+        routes: rawRoutes.slice(0, 3).map((r: any, idx: number) => {
+          const totalDuration = String(r?.totalDuration ?? "").trim() || "";
+          const totalPrice = Number(r?.totalPrice ?? 0) || 0;
+          const rating = Number(r?.rating ?? 4.2) || 4.2;
+          const recommended = Boolean(r?.recommended ?? idx === 0);
+
+          let segments = Array.isArray(r?.segments) ? r.segments : [];
+          segments = segments
+            .map((s: any) => ({
+              mode: normalizeMode(s?.mode),
+              from: String(s?.from ?? "").trim(),
+              to: String(s?.to ?? "").trim(),
+              duration: String(s?.duration ?? "").trim() || "",
+              price: Number(s?.price ?? 0) || 0,
+            }))
+            .filter((s: any) => s.from && s.to && s.from.toLowerCase() !== s.to.toLowerCase());
+
+          // If AI returns bad segments, fall back to a single straight segment
+          if (!segments.length) {
+            segments = [
+              {
+                mode: "auto",
+                from: inputOrigin,
+                to: inputDestination,
+                duration: totalDuration || "",
+                price: totalPrice || 0,
+              },
+            ];
+          }
+
+          // Force chain endpoints to match query (prevents random far-away points)
+          segments[0].from = inputOrigin;
+          segments[segments.length - 1].to = inputDestination;
+
+          // Fix placeholder words if they appear
+          segments = segments.map((s: any) => {
+            const f = s.from.toLowerCase();
+            const t = s.to.toLowerCase();
+            return {
+              ...s,
+              from: ["home", "start", "origin"].includes(f) ? inputOrigin : s.from,
+              to: ["destination", "end"].includes(t) ? inputDestination : s.to,
+            };
+          });
+
+          return {
+            id: Number(r?.id ?? idx + 1) || idx + 1,
+            origin: inputOrigin,
+            destination: inputDestination,
+            recommended,
+            totalDuration,
+            totalPrice,
+            rating,
+            segments,
+          };
+        }),
+      };
+    };
+
+    // Parse JSON from response (also handles the occasional markdown code block)
+    let routesData: any;
     try {
       const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/);
-      const jsonString = jsonMatch ? jsonMatch[1].trim() : content.trim();
+      const jsonString = (jsonMatch ? jsonMatch[1] : content).trim();
       routesData = JSON.parse(jsonString);
     } catch (parseError) {
       console.error("Failed to parse AI response:", parseError);
       throw new Error("Failed to parse route data from AI");
     }
 
-    return new Response(JSON.stringify(routesData), {
+    const sanitized = sanitizeRoutes(routesData);
+
+    return new Response(JSON.stringify(sanitized), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
 

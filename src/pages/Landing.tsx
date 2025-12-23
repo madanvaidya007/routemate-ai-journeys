@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Helmet } from "react-helmet";
@@ -18,7 +19,11 @@ import {
   Route,
   Sparkles,
   Shield,
-  Zap
+  Zap,
+  Bell,
+  Share2,
+  TrendingDown,
+  CheckCircle2
 } from "lucide-react";
 
 const Landing = () => {
@@ -26,37 +31,59 @@ const Landing = () => {
     {
       icon: Route,
       title: "Smart Route Planning",
-      description: "AI-powered algorithms find the best multimodal routes combining trains, buses, flights, and local transport."
+      description: "AI-powered algorithms find the best multimodal routes combining trains, buses, flights, and local transport.",
+      gradient: "from-blue-500/20 to-purple-500/20"
     },
     {
       icon: Wallet,
       title: "Price Comparison",
-      description: "Compare prices across different transport options and find the most economical journey."
+      description: "Compare prices across different transport options and find the most economical journey.",
+      gradient: "from-green-500/20 to-emerald-500/20"
     },
     {
       icon: Clock,
       title: "Time Optimization",
-      description: "Get the fastest routes with real-time schedule integration and connection optimization."
+      description: "Get the fastest routes with real-time schedule integration and connection optimization.",
+      gradient: "from-orange-500/20 to-amber-500/20"
     },
     {
       icon: Shield,
       title: "Secure Booking",
-      description: "Book with confidence through our verified partner networks and secure payment systems."
+      description: "Book with confidence through our verified partner networks and secure payment systems.",
+      gradient: "from-red-500/20 to-pink-500/20"
+    }
+  ];
+
+  const newFeatures = [
+    {
+      icon: Bell,
+      title: "Price Alerts",
+      description: "Get notified when prices drop"
+    },
+    {
+      icon: Share2,
+      title: "Route Sharing",
+      description: "Share routes with friends"
+    },
+    {
+      icon: TrendingDown,
+      title: "Price Tracking",
+      description: "Monitor price trends"
     }
   ];
 
   const transportModes = [
-    { icon: Train, label: "Trains", color: "text-blue-500" },
-    { icon: Bus, label: "Buses", color: "text-green-500" },
-    { icon: Plane, label: "Flights", color: "text-purple-500" },
-    { icon: Car, label: "Cabs", color: "text-orange-500" }
+    { icon: Train, label: "Trains", color: "text-blue-500", bg: "bg-blue-500/10" },
+    { icon: Bus, label: "Buses", color: "text-green-500", bg: "bg-green-500/10" },
+    { icon: Plane, label: "Flights", color: "text-purple-500", bg: "bg-purple-500/10" },
+    { icon: Car, label: "Cabs", color: "text-orange-500", bg: "bg-orange-500/10" }
   ];
 
   const stats = [
-    { value: "500+", label: "Cities Connected" },
-    { value: "10K+", label: "Happy Travelers" },
-    { value: "50K+", label: "Routes Planned" },
-    { value: "4.8★", label: "User Rating" }
+    { value: "500+", label: "Cities Connected", icon: MapPin },
+    { value: "10K+", label: "Happy Travelers", icon: Users },
+    { value: "50K+", label: "Routes Planned", icon: Route },
+    { value: "4.8★", label: "User Rating", icon: Star }
   ];
 
   const testimonials = [
@@ -64,20 +91,32 @@ const Landing = () => {
       name: "Priya Sharma",
       location: "Mumbai",
       text: "RouteMate saved me hours of planning for my Bangalore trip. The multimodal suggestions were perfect!",
-      rating: 5
+      rating: 5,
+      avatar: "PS"
     },
     {
       name: "Rahul Verma",
       location: "Delhi",
       text: "Best travel planning app I've used. The price comparisons helped me save ₹2000 on my journey.",
-      rating: 5
+      rating: 5,
+      avatar: "RV"
     },
     {
       name: "Anita Patel",
       location: "Chennai",
       text: "The AI chatbot answered all my travel queries instantly. Highly recommend!",
-      rating: 5
+      rating: 5,
+      avatar: "AP"
     }
+  ];
+
+  const benefits = [
+    "No hidden fees or charges",
+    "Compare all transport modes",
+    "Save routes for later",
+    "Get price drop alerts",
+    "Share with friends & family",
+    "24/7 AI travel assistant"
   ];
 
   return (
@@ -128,17 +167,17 @@ const Landing = () => {
               </div>
 
               {/* Transport Mode Icons */}
-              <div className="flex justify-center gap-8 mt-12">
+              <div className="flex justify-center gap-6 md:gap-8 mt-12">
                 {transportModes.map((mode, index) => (
                   <div 
                     key={mode.label}
-                    className="flex flex-col items-center gap-2 animate-fade-in"
+                    className="flex flex-col items-center gap-2 animate-fade-in group cursor-pointer"
                     style={{ animationDelay: `${index * 100}ms` }}
                   >
-                    <div className={`p-3 rounded-full bg-muted ${mode.color}`}>
+                    <div className={`p-4 rounded-2xl ${mode.bg} ${mode.color} group-hover:scale-110 transition-transform duration-300`}>
                       <mode.icon className="w-6 h-6" />
                     </div>
-                    <span className="text-sm text-muted-foreground">{mode.label}</span>
+                    <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors">{mode.label}</span>
                   </div>
                 ))}
               </div>
@@ -146,17 +185,36 @@ const Landing = () => {
           </div>
         </section>
 
+        {/* New Features Banner */}
+        <section className="py-6 bg-primary/10 border-y border-primary/20">
+          <div className="container mx-auto px-4">
+            <div className="flex flex-wrap items-center justify-center gap-6 md:gap-12">
+              <span className="text-sm font-medium text-primary">New Features:</span>
+              {newFeatures.map((feature) => (
+                <div key={feature.title} className="flex items-center gap-2 text-sm">
+                  <feature.icon className="w-4 h-4 text-primary" />
+                  <span className="text-foreground font-medium">{feature.title}</span>
+                  <span className="text-muted-foreground hidden sm:inline">- {feature.description}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Stats Section */}
-        <section className="py-12 border-y border-border bg-muted/30">
+        <section className="py-16 border-b border-border bg-muted/30">
           <div className="container mx-auto px-4">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               {stats.map((stat, index) => (
                 <div 
                   key={stat.label} 
-                  className="text-center animate-fade-in"
+                  className="text-center animate-fade-in group"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  <div className="text-3xl md:text-4xl font-bold text-primary mb-1">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform duration-300">
+                    <stat.icon className="w-6 h-6 text-primary" />
+                  </div>
+                  <div className="text-3xl md:text-4xl font-bold text-foreground mb-1">
                     {stat.value}
                   </div>
                   <div className="text-sm text-muted-foreground">{stat.label}</div>
@@ -182,19 +240,22 @@ const Landing = () => {
               {features.map((feature, index) => (
                 <Card 
                   key={feature.title}
-                  className="group bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 animate-fade-in"
+                  className={`group bg-gradient-to-br ${feature.gradient} backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-xl hover:-translate-y-2 animate-fade-in overflow-hidden`}
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  <CardContent className="p-6">
-                    <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                      <feature.icon className="w-6 h-6 text-primary" />
+                  <CardContent className="p-6 relative">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/2" />
+                    <div className="relative">
+                      <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
+                        <feature.icon className="w-7 h-7 text-primary group-hover:text-primary-foreground transition-colors" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-foreground mb-2">
+                        {feature.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        {feature.description}
+                      </p>
                     </div>
-                    <h3 className="text-lg font-semibold text-foreground mb-2">
-                      {feature.title}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {feature.description}
-                    </p>
                   </CardContent>
                 </Card>
               ))}

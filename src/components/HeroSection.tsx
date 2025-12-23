@@ -3,6 +3,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Calendar } from "./ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import WeatherWidget from "./WeatherWidget";
 import heroImage from "@/assets/hero-travel.jpg";
 import { useState } from "react";
 import { useRouteSearchContext } from "@/contexts/RouteSearchContext";
@@ -63,7 +64,7 @@ const HeroSection = () => {
           </p>
 
           {/* Search Form */}
-          <div className="bg-card/90 backdrop-blur-md rounded-2xl p-6 shadow-xl max-w-2xl mx-auto border border-border">
+          <div className="bg-card/80 backdrop-blur-xl rounded-3xl p-8 shadow-2xl shadow-primary/10 max-w-2xl mx-auto border border-border/50 hover:border-primary/20 transition-all duration-500">
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center mb-4">
               {/* Origin */}
               <div className="relative">
@@ -150,15 +151,26 @@ const HeroSection = () => {
             </Button>
           </div>
 
+          {/* Weather Widget */}
+          {destination && (
+            <div className="mt-6 max-w-md mx-auto animate-fade-in">
+              <WeatherWidget city={destination} />
+            </div>
+          )}
+
           {/* Stats */}
           <div className="flex flex-wrap justify-center gap-8 mt-12">
             {[
               { value: "500+", label: "Cities Covered" },
               { value: "6", label: "Transport Modes" },
               { value: "10K+", label: "Happy Travelers" },
-            ].map((stat) => (
-              <div key={stat.label} className="text-center">
-                <div className="text-3xl font-bold text-primary">{stat.value}</div>
+            ].map((stat, index) => (
+              <div 
+                key={stat.label} 
+                className="text-center group hover:scale-110 transition-transform duration-300"
+                style={{ animationDelay: `${index * 100}ms` }}
+              >
+                <div className="text-3xl font-bold text-primary group-hover:text-primary/80 transition-colors">{stat.value}</div>
                 <div className="text-sm text-muted-foreground">{stat.label}</div>
               </div>
             ))}

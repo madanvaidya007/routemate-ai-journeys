@@ -34,16 +34,19 @@ const Header = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-8">
-            <a href="/#features" className="text-muted-foreground hover:text-foreground transition-colors">
-              Features
-            </a>
-            <a href="/#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">
-              How it Works
-            </a>
-            <a href="/#transport" className="text-muted-foreground hover:text-foreground transition-colors">
-              Transport Modes
-            </a>
+          <nav className="hidden md:flex items-center gap-6">
+            <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
+              Home
+            </Link>
+            <Link to="/explore" className="text-muted-foreground hover:text-foreground transition-colors">
+              Explore Routes
+            </Link>
+            <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors">
+              About
+            </Link>
+            <Link to="/contact" className="text-muted-foreground hover:text-foreground transition-colors">
+              Contact
+            </Link>
           </nav>
 
           {/* CTA Buttons */}
@@ -97,18 +100,45 @@ const Header = () => {
         {mobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-border animate-fade-in">
             <nav className="flex flex-col gap-4">
-              <a href="/#features" className="text-muted-foreground hover:text-foreground transition-colors">
-                Features
-              </a>
-              <a href="/#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">
-                How it Works
-              </a>
-              <a href="/#transport" className="text-muted-foreground hover:text-foreground transition-colors">
-                Transport Modes
-              </a>
+              <Link 
+                to="/" 
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Home
+              </Link>
+              <Link 
+                to="/explore" 
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Explore Routes
+              </Link>
+              <Link 
+                to="/about" 
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                About
+              </Link>
+              <Link 
+                to="/contact" 
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Contact
+              </Link>
+              <div className="flex items-center gap-2 py-2">
+                <span className="text-sm text-muted-foreground">Theme:</span>
+                <ThemeToggle />
+              </div>
               {user ? (
                 <>
-                  <Link to="/dashboard" className="text-muted-foreground hover:text-foreground transition-colors">
+                  <Link 
+                    to="/dashboard" 
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
                     Dashboard
                   </Link>
                   <Button variant="outline" onClick={handleSignOut} className="w-full">
@@ -116,7 +146,7 @@ const Header = () => {
                   </Button>
                 </>
               ) : (
-                <Link to="/auth">
+                <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
                   <Button variant="hero" size="default" className="w-full mt-2">
                     Sign In
                   </Button>

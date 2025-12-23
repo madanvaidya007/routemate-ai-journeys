@@ -1,4 +1,12 @@
 import { MapPin, Mail, Phone, Twitter, Linkedin, Instagram } from "lucide-react";
+import { Link } from "react-router-dom";
+
+const quickLinks = [
+  { label: "About Us", href: "/about" },
+  { label: "Explore Routes", href: "/explore" },
+  { label: "Contact", href: "/contact" },
+  { label: "Dashboard", href: "/dashboard" },
+];
 
 const Footer = () => {
   return (
@@ -7,12 +15,12 @@ const Footer = () => {
         <div className="grid md:grid-cols-4 gap-12">
           {/* Brand */}
           <div className="md:col-span-2">
-            <div className="flex items-center gap-2 mb-4">
+            <Link to="/" className="flex items-center gap-2 mb-4">
               <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
                 <MapPin className="w-6 h-6 text-primary-foreground" />
               </div>
               <span className="text-xl font-bold text-foreground">RouteMate</span>
-            </div>
+            </Link>
             <p className="text-muted-foreground mb-6 max-w-md">
               Your AI-powered companion for seamless multimodal travel across India. 
               We connect you from anywhere to anywhere.
@@ -34,11 +42,11 @@ const Footer = () => {
           <div>
             <h4 className="font-semibold text-foreground mb-4">Quick Links</h4>
             <ul className="space-y-3">
-              {["About Us", "Features", "Pricing", "Contact"].map((link) => (
-                <li key={link}>
-                  <a href="#" className="text-muted-foreground hover:text-primary transition-colors">
-                    {link}
-                  </a>
+              {quickLinks.map((link) => (
+                <li key={link.label}>
+                  <Link to={link.href} className="text-muted-foreground hover:text-primary transition-colors">
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>

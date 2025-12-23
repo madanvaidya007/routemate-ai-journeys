@@ -52,7 +52,7 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   }
   
   if (user) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/" replace />;
   }
   
   return <>{children}</>;
@@ -60,7 +60,7 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
 
 const AppRoutes = () => (
   <Routes>
-    <Route path="/" element={<Index />} />
+    <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
     <Route path="/explore" element={<Explore />} />
     <Route path="/about" element={<About />} />
     <Route path="/contact" element={<Contact />} />

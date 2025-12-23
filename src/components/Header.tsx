@@ -1,4 +1,4 @@
-import { MapPin, Menu, User, LogOut } from "lucide-react";
+import { MapPin, Menu, User, LogOut, Settings, BookOpen, HelpCircle } from "lucide-react";
 import { Button } from "./ui/button";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,6 +8,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
@@ -34,23 +35,29 @@ const Header = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-6">
-            <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
+          <nav className="hidden lg:flex items-center gap-5">
+            <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
               Home
             </Link>
-            <Link to="/explore" className="text-muted-foreground hover:text-foreground transition-colors">
-              Explore Routes
+            <Link to="/explore" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+              Explore
             </Link>
-            <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors">
+            <Link to="/blog" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+              Blog
+            </Link>
+            <Link to="/faq" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+              FAQ
+            </Link>
+            <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
               About
             </Link>
-            <Link to="/contact" className="text-muted-foreground hover:text-foreground transition-colors">
+            <Link to="/contact" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
               Contact
             </Link>
           </nav>
 
           {/* CTA Buttons */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             <ThemeToggle />
             {user ? (
               <DropdownMenu>
@@ -60,13 +67,20 @@ const Header = () => {
                     My Account
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuItem asChild>
                     <Link to="/dashboard" className="cursor-pointer">
                       <User className="w-4 h-4 mr-2" />
                       Dashboard
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/profile" className="cursor-pointer">
+                      <Settings className="w-4 h-4 mr-2" />
+                      Profile Settings
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
                     <LogOut className="w-4 h-4 mr-2" />
                     Sign Out
@@ -89,7 +103,7 @@ const Header = () => {
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="lg:hidden"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             <Menu className="w-6 h-6" />
@@ -98,37 +112,51 @@ const Header = () => {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border animate-fade-in">
-            <nav className="flex flex-col gap-4">
+          <div className="lg:hidden py-4 border-t border-border animate-fade-in">
+            <nav className="flex flex-col gap-3">
               <Link 
                 to="/" 
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors py-1"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Home
               </Link>
               <Link 
                 to="/explore" 
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors py-1"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Explore Routes
               </Link>
               <Link 
+                to="/blog" 
+                className="text-muted-foreground hover:text-foreground transition-colors py-1"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Blog
+              </Link>
+              <Link 
+                to="/faq" 
+                className="text-muted-foreground hover:text-foreground transition-colors py-1"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                FAQ
+              </Link>
+              <Link 
                 to="/about" 
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors py-1"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 About
               </Link>
               <Link 
                 to="/contact" 
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors py-1"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Contact
               </Link>
-              <div className="flex items-center gap-2 py-2">
+              <div className="flex items-center gap-2 py-2 border-t border-border mt-2 pt-3">
                 <span className="text-sm text-muted-foreground">Theme:</span>
                 <ThemeToggle />
               </div>
@@ -136,12 +164,19 @@ const Header = () => {
                 <>
                   <Link 
                     to="/dashboard" 
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-muted-foreground hover:text-foreground transition-colors py-1"
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     Dashboard
                   </Link>
-                  <Button variant="outline" onClick={handleSignOut} className="w-full">
+                  <Link 
+                    to="/profile" 
+                    className="text-muted-foreground hover:text-foreground transition-colors py-1"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Profile Settings
+                  </Link>
+                  <Button variant="outline" onClick={handleSignOut} className="w-full mt-2">
                     Sign Out
                   </Button>
                 </>

@@ -4,8 +4,9 @@ import { Link } from "react-router-dom";
 const quickLinks = [
   { label: "About Us", href: "/about" },
   { label: "Explore Routes", href: "/explore" },
+  { label: "Blog", href: "/blog" },
+  { label: "FAQ", href: "/faq" },
   { label: "Contact", href: "/contact" },
-  { label: "Dashboard", href: "/dashboard" },
 ];
 
 const Footer = () => {

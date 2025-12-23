@@ -13,6 +13,9 @@ import SharedRoute from "./pages/SharedRoute";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Explore from "./pages/Explore";
+import Profile from "./pages/Profile";
+import FAQ from "./pages/FAQ";
+import Blog from "./pages/Blog";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -61,6 +64,8 @@ const AppRoutes = () => (
     <Route path="/explore" element={<Explore />} />
     <Route path="/about" element={<About />} />
     <Route path="/contact" element={<Contact />} />
+    <Route path="/faq" element={<FAQ />} />
+    <Route path="/blog" element={<Blog />} />
     <Route path="/shared/:shareCode" element={<SharedRoute />} />
     <Route 
       path="/auth" 
@@ -75,6 +80,14 @@ const AppRoutes = () => (
       element={
         <ProtectedRoute>
           <Dashboard />
+        </ProtectedRoute>
+      } 
+    />
+    <Route 
+      path="/profile" 
+      element={
+        <ProtectedRoute>
+          <Profile />
         </ProtectedRoute>
       } 
     />

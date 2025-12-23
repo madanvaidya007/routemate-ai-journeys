@@ -26,30 +26,9 @@ const modeColors: Record<string, string> = {
   walk: '#f97316',
 };
 
-// Default route for demo - Mumbai to Delhi
-const defaultSegments: RouteSegment[] = [
-  {
-    mode: 'auto',
-    from: 'Home',
-    to: 'Mumbai Central',
-    fromCoords: [72.8777, 19.0760],
-    toCoords: [72.8347, 18.9712],
-  },
-  {
-    mode: 'train',
-    from: 'Mumbai Central',
-    to: 'Delhi Junction',
-    fromCoords: [72.8347, 18.9712],
-    toCoords: [77.2167, 28.6417],
-  },
-  {
-    mode: 'taxi',
-    from: 'Delhi Junction',
-    to: 'Destination',
-    fromCoords: [77.2167, 28.6417],
-    toCoords: [77.2090, 28.6139],
-  },
-];
+// Default route was previously used for demo.
+// For real usage, we start with an empty map and only draw when the user searches.
+const defaultSegments: RouteSegment[] = [];
 
 const RouteMap = ({ className = '' }: RouteMapProps) => {
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -99,8 +78,8 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
       console.log('Geocoding routes:', routes.length);
       
       if (!routes.length) {
-        console.log('No routes, using defaults');
-        setSegments(defaultSegments);
+        console.log('No routes, clearing map');
+        setSegments([]);
         return;
       }
 

@@ -160,7 +160,7 @@ const Explore = () => {
                       <span>From {route.price}</span>
                       <span>{route.duration}</span>
                     </div>
-                    <Link to="/" className="block mt-4">
+                    <Link to="/app" className="block mt-4">
                       <Button
                         variant="outline"
                         size="sm"

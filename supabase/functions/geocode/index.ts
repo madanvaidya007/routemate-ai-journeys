@@ -62,6 +62,22 @@ const cityCoordinates: Record<string, [number, number]> = {
   'aurangabad': [75.3433, 19.8762],
   'parbhani': [76.7748, 19.2704],
   'hingoli': [77.1500, 19.7167],
+  'karad': [74.1833, 17.2833],
+  'satara': [74.0183, 17.6805],
+  'kolhapur': [74.2433, 16.7050],
+  'sangli': [74.5815, 16.8524],
+  'solapur': [75.9064, 17.6599],
+  'ratnagiri': [73.3120, 16.9902],
+  'sindhudurg': [73.6310, 16.3489],
+  'latur': [76.5604, 18.3968],
+  'osmanabad': [76.0400, 18.1860],
+  'nanded': [77.3000, 19.1500],
+  'jalgaon': [75.5626, 21.0077],
+  'dhule': [74.7749, 20.9042],
+  'ahmednagar': [74.7496, 19.0948],
+  'beed': [75.7600, 18.9890],
+  'thane': [72.9781, 19.2183],
+  'navi mumbai': [73.0297, 19.0330],
   // Major stations/airports
   'mumbai central': [72.8347, 18.9712],
   'mumbai airport': [72.8679, 19.0896],
@@ -104,11 +120,20 @@ serve(async (req) => {
       if (cityCoordinates[normalizedLocation]) {
         coords = cityCoordinates[normalizedLocation];
       } else {
-        // Try partial match
-        for (const [city, cityCoords] of Object.entries(cityCoordinates)) {
-          if (normalizedLocation.includes(city) || city.includes(normalizedLocation)) {
-            coords = cityCoords;
-            break;
+        // Try partial match - strip common suffixes first
+        const stripped = normalizedLocation
+          .replace(/\b(city center|bus stand|bus station|railway station|main bus stand|taxi stand|junction|airport|central|station|non-ac bus stop|nearest|final destination in)\b/gi, '')
+          .trim();
+        
+        if (stripped && cityCoordinates[stripped]) {
+          coords = cityCoordinates[stripped];
+        } else {
+          // Try if any cached city name is contained in the location
+          for (const [city, cityCoords] of Object.entries(cityCoordinates)) {
+            if (normalizedLocation.includes(city) || city.includes(stripped || normalizedLocation)) {
+              coords = cityCoords;
+              break;
+            }
           }
         }
       }

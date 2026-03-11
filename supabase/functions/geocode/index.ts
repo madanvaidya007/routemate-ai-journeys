@@ -120,11 +120,20 @@ serve(async (req) => {
       if (cityCoordinates[normalizedLocation]) {
         coords = cityCoordinates[normalizedLocation];
       } else {
-        // Try partial match
-        for (const [city, cityCoords] of Object.entries(cityCoordinates)) {
-          if (normalizedLocation.includes(city) || city.includes(normalizedLocation)) {
-            coords = cityCoords;
-            break;
+        // Try partial match - strip common suffixes first
+        const stripped = normalizedLocation
+          .replace(/\b(city center|bus stand|bus station|railway station|main bus stand|taxi stand|junction|airport|central|station|non-ac bus stop|nearest|final destination in)\b/gi, '')
+          .trim();
+        
+        if (stripped && cityCoordinates[stripped]) {
+          coords = cityCoordinates[stripped];
+        } else {
+          // Try if any cached city name is contained in the location
+          for (const [city, cityCoords] of Object.entries(cityCoordinates)) {
+            if (normalizedLocation.includes(city) || city.includes(stripped || normalizedLocation)) {
+              coords = cityCoords;
+              break;
+            }
           }
         }
       }

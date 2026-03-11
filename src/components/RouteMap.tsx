@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useRouteSearchContext } from '@/contexts/RouteSearchContext';
 import { Radio } from 'lucide-react';
@@ -9,7 +9,7 @@ interface RouteSegment {
   mode: string;
   from: string;
   to: string;
-  fromCoords: [number, number];
+  fromCoords: [number, number]; // [lng, lat]
   toCoords: [number, number];
 }
 
@@ -26,84 +26,36 @@ const modeColors: Record<string, string> = {
   walk: '#f97316',
 };
 
-// Default route was previously used for demo.
-// For real usage, we start with an empty map and only draw when the user searches.
-const defaultSegments: RouteSegment[] = [];
-
 const RouteMap = ({ className = '' }: RouteMapProps) => {
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<mapboxgl.Map | null>(null);
-  const markersRef = useRef<mapboxgl.Marker[]>([]);
-  const [mapboxToken, setMapboxToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [segments, setSegments] = useState<RouteSegment[]>(defaultSegments);
+  const map = useRef<L.Map | null>(null);
+  const layerGroup = useRef<L.LayerGroup | null>(null);
+  const [segments, setSegments] = useState<RouteSegment[]>([]);
   const [geocoding, setGeocoding] = useState(false);
   const [isRealtime, setIsRealtime] = useState(false);
-  
+
   const { routes, searchQuery } = useRouteSearchContext();
-
-  // Fetch Mapbox token
-  useEffect(() => {
-    const fetchToken = async () => {
-      try {
-        const { data, error } = await supabase.functions.invoke('get-mapbox-token');
-        
-        if (error) {
-          console.error('Error fetching Mapbox token:', error);
-          setError('Failed to load map configuration');
-          setLoading(false);
-          return;
-        }
-        
-        if (data?.token) {
-          setMapboxToken(data.token);
-        } else {
-          setError('Map token not available');
-        }
-      } catch (err) {
-        console.error('Error:', err);
-        setError('Failed to initialize map');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchToken();
-  }, []);
 
   // Geocode route segments when routes change
   useEffect(() => {
     const geocodeRouteSegments = async () => {
-      console.log('Geocoding routes:', routes.length);
-      
       if (!routes.length) {
-        console.log('No routes, clearing map');
         setSegments([]);
         return;
       }
 
-      const route = routes[0]; // Use recommended/first route
-      console.log('Using route:', route.origin, '->', route.destination);
-      
-      if (!route.segments?.length) {
-        console.log('No segments in route');
-        return;
-      }
+      const route = routes[0];
+      if (!route.segments?.length) return;
 
       setGeocoding(true);
 
       try {
-        // Collect all unique locations
         const locations = new Set<string>();
         route.segments.forEach(seg => {
           locations.add(seg.from);
           locations.add(seg.to);
         });
 
-        console.log('Geocoding locations:', Array.from(locations));
-
-        // Geocode all locations
         const { data, error } = await supabase.functions.invoke('geocode', {
           body: { locations: Array.from(locations) },
         });
@@ -113,28 +65,15 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
           return;
         }
 
-        console.log('Geocoding response:', data);
-
         const coordsMap: Record<string, [number, number]> = {};
         data.results?.forEach((result: { location: string; coordinates: [number, number] | null }) => {
           if (result.coordinates) {
             coordsMap[result.location] = result.coordinates;
-            console.log(`Mapped: ${result.location} -> [${result.coordinates}]`);
-          } else {
-            console.warn(`No coords for: ${result.location}`);
           }
         });
 
-        // Build segments with coordinates
         const newSegments: RouteSegment[] = route.segments
-          .filter(seg => {
-            const hasFrom = !!coordsMap[seg.from];
-            const hasTo = !!coordsMap[seg.to];
-            if (!hasFrom || !hasTo) {
-              console.warn(`Missing coords: from=${seg.from}(${hasFrom}), to=${seg.to}(${hasTo})`);
-            }
-            return hasFrom && hasTo;
-          })
+          .filter(seg => !!coordsMap[seg.from] && !!coordsMap[seg.to])
           .map(seg => ({
             mode: seg.mode,
             from: seg.from,
@@ -143,12 +82,8 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
             toCoords: coordsMap[seg.to],
           }));
 
-        console.log('New segments:', newSegments.length);
-        
         if (newSegments.length > 0) {
           setSegments(newSegments);
-        } else {
-          console.warn('No valid segments, keeping current');
         }
       } catch (err) {
         console.error('Error geocoding:', err);
@@ -160,181 +95,107 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
     geocodeRouteSegments();
   }, [routes]);
 
-  // Clear and redraw map layers
-  const updateMapLayers = useCallback(() => {
-    if (!map.current) {
-      console.log('Map not ready yet');
-      return;
-    }
-    
-    if (!map.current.isStyleLoaded()) {
-      console.log('Style not loaded yet, waiting...');
-      // Wait for style to load
-      map.current.once('style.load', () => {
-        updateMapLayers();
-      });
-      return;
-    }
-
-    console.log('Updating map layers with segments:', segments.length);
-
-    // Remove existing markers
-    markersRef.current.forEach(marker => marker.remove());
-    markersRef.current = [];
-
-    // Remove existing layers and sources
-    for (let i = 0; i < 20; i++) {
-      const layerId = `route-layer-${i}`;
-      const sourceId = `route-${i}`;
-      
-      if (map.current!.getLayer(layerId)) {
-        map.current!.removeLayer(layerId);
-      }
-      if (map.current!.getSource(sourceId)) {
-        map.current!.removeSource(sourceId);
-      }
-    }
-
-    // Add new route segments
-    segments.forEach((segment, index) => {
-      const sourceId = `route-${index}`;
-      const layerId = `route-layer-${index}`;
-
-      map.current!.addSource(sourceId, {
-        type: 'geojson',
-        data: {
-          type: 'Feature',
-          properties: {},
-          geometry: {
-            type: 'LineString',
-            coordinates: [segment.fromCoords, segment.toCoords],
-          },
-        },
-      });
-
-      map.current!.addLayer({
-        id: layerId,
-        type: 'line',
-        source: sourceId,
-        layout: {
-          'line-join': 'round',
-          'line-cap': 'round',
-        },
-        paint: {
-          'line-color': modeColors[segment.mode] || '#6366f1',
-          'line-width': segment.mode === 'flight' ? 3 : 5,
-          'line-dasharray': segment.mode === 'flight' ? [2, 2] : [1],
-        },
-      });
-
-      // Add start marker
-      if (index === 0) {
-        const startMarker = new mapboxgl.Marker({ color: '#22c55e' })
-          .setLngLat(segment.fromCoords)
-          .setPopup(new mapboxgl.Popup().setHTML(`<strong>Start:</strong> ${segment.from}`))
-          .addTo(map.current!);
-        markersRef.current.push(startMarker);
-      }
-
-      // Add end marker
-      if (index === segments.length - 1) {
-        const endMarker = new mapboxgl.Marker({ color: '#ef4444' })
-          .setLngLat(segment.toCoords)
-          .setPopup(new mapboxgl.Popup().setHTML(`<strong>End:</strong> ${segment.to}`))
-          .addTo(map.current!);
-        markersRef.current.push(endMarker);
-      }
-
-      // Add intermediate markers
-      if (index > 0) {
-        const intermediateMarker = new mapboxgl.Marker({ 
-          color: modeColors[segment.mode] || '#6366f1', 
-          scale: 0.7 
-        })
-          .setLngLat(segment.fromCoords)
-          .setPopup(new mapboxgl.Popup().setHTML(`<strong>${segment.from}</strong><br/>Mode: ${segment.mode}`))
-          .addTo(map.current!);
-        markersRef.current.push(intermediateMarker);
-      }
-    });
-
-    // Fit map to show all route segments
-    if (segments.length > 0) {
-      const allCoords = segments.flatMap(s => [s.fromCoords, s.toCoords]);
-      const bounds = allCoords.reduce(
-        (bounds, coord) => bounds.extend(coord as [number, number]),
-        new mapboxgl.LngLatBounds(allCoords[0], allCoords[0])
-      );
-
-      console.log('Fitting bounds to:', bounds.toString());
-
-      map.current!.fitBounds(bounds, {
-        padding: 60,
-        maxZoom: 10,
-        duration: 1500,
-      });
-    }
-  }, [segments]);
-
   // Initialize map
   useEffect(() => {
-    if (!mapContainer.current || !mapboxToken) return;
+    if (!mapContainer.current || map.current) return;
 
-    if (map.current) {
-      // Map already exists, just update layers
-      if (map.current.isStyleLoaded()) {
-        updateMapLayers();
-      }
-      return;
-    }
-
-    mapboxgl.accessToken = mapboxToken;
-
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/light-v11',
-      center: [78.9629, 22.5937],
-      zoom: 4.5,
-      pitch: 30,
+    map.current = L.map(mapContainer.current, {
+      center: [22.5937, 78.9629], // Center of India [lat, lng]
+      zoom: 5,
+      zoomControl: true,
     });
 
-    map.current.addControl(
-      new mapboxgl.NavigationControl({
-        visualizePitch: true,
-      }),
-      'top-right'
-    );
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom: 18,
+    }).addTo(map.current);
 
-    map.current.on('load', () => {
-      updateMapLayers();
-    });
+    layerGroup.current = L.layerGroup().addTo(map.current);
 
     return () => {
       map.current?.remove();
       map.current = null;
     };
-  }, [mapboxToken, updateMapLayers]);
+  }, []);
 
-  // Update layers when segments change
+  // Update map layers when segments change
   useEffect(() => {
-    if (map.current && map.current.isStyleLoaded()) {
-      updateMapLayers();
-    }
-  }, [segments, updateMapLayers]);
+    if (!map.current || !layerGroup.current) return;
 
-  // Subscribe to realtime updates for saved routes
+    layerGroup.current.clearLayers();
+
+    if (segments.length === 0) return;
+
+    const allLatLngs: L.LatLngExpression[] = [];
+
+    segments.forEach((segment, index) => {
+      // Leaflet uses [lat, lng] format
+      const from: L.LatLngExpression = [segment.fromCoords[1], segment.fromCoords[0]];
+      const to: L.LatLngExpression = [segment.toCoords[1], segment.toCoords[0]];
+
+      allLatLngs.push(from, to);
+
+      // Draw line
+      const polyline = L.polyline([from, to], {
+        color: modeColors[segment.mode] || '#6366f1',
+        weight: segment.mode === 'flight' ? 3 : 5,
+        dashArray: segment.mode === 'flight' ? '10, 10' : undefined,
+        opacity: 0.8,
+      });
+      layerGroup.current!.addLayer(polyline);
+
+      // Start marker
+      if (index === 0) {
+        const startMarker = L.circleMarker(from, {
+          radius: 10,
+          fillColor: '#22c55e',
+          color: '#fff',
+          weight: 2,
+          fillOpacity: 1,
+        }).bindPopup(`<strong>Start:</strong> ${segment.from}`);
+        layerGroup.current!.addLayer(startMarker);
+      }
+
+      // End marker
+      if (index === segments.length - 1) {
+        const endMarker = L.circleMarker(to, {
+          radius: 10,
+          fillColor: '#ef4444',
+          color: '#fff',
+          weight: 2,
+          fillOpacity: 1,
+        }).bindPopup(`<strong>End:</strong> ${segment.to}`);
+        layerGroup.current!.addLayer(endMarker);
+      }
+
+      // Intermediate markers
+      if (index > 0) {
+        const intermediateMarker = L.circleMarker(from, {
+          radius: 7,
+          fillColor: modeColors[segment.mode] || '#6366f1',
+          color: '#fff',
+          weight: 2,
+          fillOpacity: 1,
+        }).bindPopup(`<strong>${segment.from}</strong><br/>Mode: ${segment.mode}`);
+        layerGroup.current!.addLayer(intermediateMarker);
+      }
+    });
+
+    // Fit bounds
+    if (allLatLngs.length > 0) {
+      const bounds = L.latLngBounds(allLatLngs);
+      map.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 12 });
+    }
+  }, [segments]);
+
+  // Subscribe to realtime updates
   useEffect(() => {
     const channel = supabase
       .channel('saved-routes-changes')
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'saved_routes'
-        },
-        (payload) => {
-          console.log('Realtime update:', payload);
+        { event: '*', schema: 'public', table: 'saved_routes' },
+        () => {
           setIsRealtime(true);
           setTimeout(() => setIsRealtime(false), 2000);
         }
@@ -346,43 +207,21 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
     };
   }, []);
 
-  if (loading) {
-    return (
-      <div className={`flex items-center justify-center bg-muted rounded-xl ${className}`}>
-        <div className="text-center">
-          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">Loading map...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className={`flex items-center justify-center bg-muted rounded-xl ${className}`}>
-        <div className="text-center text-muted-foreground">
-          <p>{error}</p>
-          <p className="text-sm mt-2">Please check your Mapbox configuration</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className={`relative rounded-xl overflow-hidden shadow-lg ${className}`}>
       <div ref={mapContainer} className="w-full h-full" />
-      
+
       {/* Realtime indicator */}
       {isRealtime && (
-        <div className="absolute top-4 right-16 bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs flex items-center gap-1 animate-pulse">
+        <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs flex items-center gap-1 animate-pulse z-[1000]">
           <Radio className="w-3 h-3" />
           Live Update
         </div>
       )}
-      
+
       {/* Route info overlay */}
       {searchQuery && (
-        <div className="absolute top-4 left-4 bg-card/90 backdrop-blur-sm rounded-lg p-3 shadow-md">
+        <div className="absolute top-4 left-4 bg-card/90 backdrop-blur-sm rounded-lg p-3 shadow-md z-[1000]">
           <p className="text-sm font-semibold text-foreground">
             {searchQuery.origin} → {searchQuery.destination}
           </p>
@@ -391,16 +230,16 @@ const RouteMap = ({ className = '' }: RouteMapProps) => {
           )}
         </div>
       )}
-      
+
       {/* Legend */}
-      <div className="absolute bottom-4 left-4 bg-card/90 backdrop-blur-sm rounded-lg p-3 shadow-md">
+      <div className="absolute bottom-4 left-4 bg-card/90 backdrop-blur-sm rounded-lg p-3 shadow-md z-[1000]">
         <p className="text-xs font-semibold text-foreground mb-2">Transport Modes</p>
         <div className="grid grid-cols-2 gap-2">
           {Object.entries(modeColors).map(([mode, color]) => (
             <div key={mode} className="flex items-center gap-2">
-              <div 
-                className="w-3 h-3 rounded-full" 
-                style={{ backgroundColor: color }} 
+              <div
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: color }}
               />
               <span className="text-xs text-muted-foreground capitalize">{mode}</span>
             </div>

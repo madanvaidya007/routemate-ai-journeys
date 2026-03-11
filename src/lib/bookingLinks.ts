@@ -6,8 +6,9 @@ export interface BookingLinkParams {
   date?: string;
 }
 
-// Extract clean city name from location strings like "Karad Bus Stand", "Mumbai Central Station"
 const extractCityName = (location: string): string => {
+  if (!location || typeof location !== 'string') return '';
+  
   const suffixes = [
     'bus stand', 'bus station', 'bus stop', 'railway station', 'junction',
     'airport', 'central', 'city center', 'main', 'taxi stand', 'station',
@@ -20,15 +21,25 @@ const extractCityName = (location: string): string => {
   }
   // Also strip leading descriptors
   city = city.replace(/^(nearest|final destination in)\s+/i, '').trim();
-  return city || location;
+  
+  // If we ended up with an empty string but the original wasn't, return original
+  return city || location.trim();
 };
 
-// IRCTC for trains
-export const getIRCTCLink = (params: BookingLinkParams): string => {
+// ConfirmTkt for trains (Better auto-fill support for city names)
+export const getConfirmTktLink = (params: BookingLinkParams): string => {
   const from = extractCityName(params.from);
   const to = extractCityName(params.to);
-  const dateParam = params.date ? `&date=${params.date.replace(/-/g, '')}` : '';
-  return `https://www.irctc.co.in/nget/train-search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${dateParam}`;
+  // date format: DD-MM-YYYY
+  let formattedDate = '';
+  if (params.date) {
+    const [y, m, d] = params.date.split('-');
+    formattedDate = `${d}-${m}-${y}`;
+  } else {
+    const today = new Date();
+    formattedDate = `${String(today.getDate()).padStart(2, '0')}-${String(today.getMonth() + 1).padStart(2, '0')}-${today.getFullYear()}`;
+  }
+  return `https://www.confirmtkt.com/train-search?fromStationCode=${encodeURIComponent(from)}&toStationCode=${encodeURIComponent(to)}&date=${formattedDate}`;
 };
 
 // MakeMyTrip for flights
@@ -48,9 +59,28 @@ export const getRedBusLink = (params: BookingLinkParams): string => {
   return `https://www.redbus.in/bus-tickets/${from.toLowerCase().replace(/\s+/g, '-')}-to-${to.toLowerCase().replace(/\s+/g, '-')}?date=${formattedDate}`;
 };
 
+// Uber for taxi (Better web deep links)
+export const getUberLink = (params: BookingLinkParams): string => {
+  const from = extractCityName(params.from);
+  const to = extractCityName(params.to);
+  
+  if (!from || !to) {
+    return `https://m.uber.com/ul/?action=setPickup&pickup=my_location`;
+  }
+  
+  return `https://m.uber.com/ul/?action=setPickup&pickup=my_location&pickup[nickname]=${encodeURIComponent(from)}&dropoff[nickname]=${encodeURIComponent(to)}`;
+};
+
 // Ola/Uber for taxi (opens app store or deep link)
 export const getOlaLink = (params: BookingLinkParams): string => {
-  return `https://book.olacabs.com/`;
+  const from = extractCityName(params.from);
+  const to = extractCityName(params.to);
+  
+  if (!from || !to) {
+    return `https://book.olacabs.com/`;
+  }
+  
+  return `https://book.olacabs.com/?pickup_name=${encodeURIComponent(from)}&destination_name=${encodeURIComponent(to)}&utm_source=routemate-ai`;
 };
 
 // Get booking link based on transport mode
@@ -59,14 +89,22 @@ export const getBookingLink = (mode: string, from: string, to: string, date?: st
   
   switch (mode.toLowerCase()) {
     case 'train':
-      return { url: getIRCTCLink(params), platform: 'IRCTC' };
+      const trainUrl = getConfirmTktLink(params);
+      if (!extractCityName(from) || !extractCityName(to)) return { url: '#', platform: 'ConfirmTkt' };
+      return { url: trainUrl, platform: 'ConfirmTkt' };
     case 'flight':
-      return { url: getMakeMyTripFlightLink(params), platform: 'MakeMyTrip' };
+      const flightUrl = getMakeMyTripFlightLink(params);
+      if (!extractCityName(from) || !extractCityName(to)) return { url: '#', platform: 'MakeMyTrip' };
+      return { url: flightUrl, platform: 'MakeMyTrip' };
     case 'bus':
-      return { url: getRedBusLink(params), platform: 'RedBus' };
+      const busUrl = getRedBusLink(params);
+      if (!extractCityName(from) || !extractCityName(to)) return { url: '#', platform: 'RedBus' };
+      return { url: busUrl, platform: 'RedBus' };
     case 'taxi':
     case 'auto':
-      return { url: getOlaLink(params), platform: 'Ola' };
+      // Prefer Uber for better auto-fill on web/mobile
+      const taxiUrl = getUberLink(params);
+      return { url: taxiUrl, platform: 'Uber' };
     default:
       return { url: '#', platform: 'Book' };
   }
@@ -81,5 +119,5 @@ export const getRouteBookingLinks = (segments: { mode: string; from: string; to:
   return bookableSegments.map(segment => ({
     mode: segment.mode,
     ...getBookingLink(segment.mode, segment.from, segment.to, date)
-  }));
+  })).filter(link => link.url !== '#');
 };

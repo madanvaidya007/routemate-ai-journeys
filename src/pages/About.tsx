@@ -4,10 +4,10 @@ import { Helmet } from "react-helmet";
 import { MapPin, Users, Target, Award, Sparkles } from "lucide-react";
 
 const team = [
-  { name: "Rajesh Kumar", role: "Founder & CEO", avatar: "RK" },
-  { name: "Priya Sharma", role: "CTO", avatar: "PS" },
-  { name: "Amit Patel", role: "Head of AI", avatar: "AP" },
-  { name: "Sneha Reddy", role: "Product Lead", avatar: "SR" },
+  { name: "Sidhhant Chatur ", role: "Founder & CEO", avatar: "SC" },
+  { name: "Sahil Murar", role: "CTO", avatar: "SM" },
+  { name: "Sahil Ingole", role: "Head of AI", avatar: "SI" },
+  { name: "Prathamesh Budkale", role: "Product Lead", avatar: "PB" },
 ];
 
 const stats = [

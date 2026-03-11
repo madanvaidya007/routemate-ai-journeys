@@ -31,9 +31,10 @@ const transportColors: Record<string, string> = {
 };
 
 const platformColors: Record<string, string> = {
-  IRCTC: "bg-transport-train hover:bg-transport-train/90",
+  ConfirmTkt: "bg-transport-train hover:bg-transport-train/90",
   MakeMyTrip: "bg-transport-flight hover:bg-transport-flight/90",
   RedBus: "bg-transport-bus hover:bg-transport-bus/90",
+  Uber: "bg-transport-taxi hover:bg-transport-taxi/90",
   Ola: "bg-transport-taxi hover:bg-transport-taxi/90",
 };
 
@@ -92,11 +93,18 @@ const RouteResults = () => {
   const handleBookSegment = (mode: string, from: string, to: string) => {
     const dateStr = travelDate ? format(travelDate, "yyyy-MM-dd") : undefined;
     const { url, platform } = getBookingLink(mode, from, to, dateStr);
+    
     if (url !== '#') {
       window.open(url, '_blank', 'noopener,noreferrer');
       toast({
         title: `Opening ${platform}`,
         description: `Redirecting to book your ${mode}...`,
+      });
+    } else {
+      toast({
+        title: "Booking unavailable",
+        description: `We couldn't generate a booking link for this ${mode} segment. Please try searching with more specific locations.`,
+        variant: "destructive",
       });
     }
   };
